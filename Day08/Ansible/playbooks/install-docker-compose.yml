@@ -1,0 +1,14 @@
+---
+- name: Verify Docker Compose installation
+  hosts: local
+  gather_facts: yes
+
+  tasks:
+    - name: Check Docker Compose version
+      command: docker compose version
+      register: compose_version
+      changed_when: false
+
+    - name: Display Docker Compose version
+      debug:
+        msg: "{{ compose_version.stdout }}"
