@@ -1,0 +1,42 @@
+workflow:
+  rules:
+    - when: never
+
+stages:
+  - validate
+  - build
+  - push
+  - deploy
+
+variables:
+  IMAGE_NAME: "pathnex-web-app"
+  IMAGE_TAG: "day10"
+
+validate:
+  stage: validate
+  image: alpine:latest
+  script:
+    - test -f Day10/Docker/Dockerfile
+    - test -f Day10/Docker/index.html
+    - echo "Docker configuration files verified"
+
+build:
+  stage: build
+  script:
+    - echo "Image build disabled for code-only exercise"
+  rules:
+    - when: never
+
+push:
+  stage: push
+  script:
+    - echo "Image push disabled for code-only exercise"
+  rules:
+    - when: never
+
+deploy:
+  stage: deploy
+  script:
+    - echo "Deployment disabled for code-only exercise"
+  rules:
+    - when: never
