@@ -1,0 +1,59 @@
+
+pipeline {
+    agent any
+
+    environment {
+        APP_NAME = 'pathnex-app'
+        DOCKER_IMAGE = 'pathnex-app:day12'
+    }
+
+    stages {
+
+        stage('Parallel Build and Test') {
+            parallel {
+
+                stage('Build') {
+                    steps {
+                        echo 'Starting Docker Build'
+
+                        bat 'docker --version'
+
+                        bat 'docker build -f Day12/Docker/Dockerfile -t %DOCKER_IMAGE% .'
+                    }
+                }
+
+                stage('Test') {
+                    steps {
+                        echo 'Starting Validation Tests'
+
+                        bat 'git --version'
+
+                        bat 'git diff --check'
+
+                        echo 'Basic repository checks completed'
+                    }
+                }
+            }
+        }
+
+        stage('Verify Docker Image') {
+            steps {
+                bat 'docker images %DOCKER_IMAGE%'
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Day 12 Jenkins Pipeline completed successfully!'
+        }
+
+        failure {
+            echo 'Day 12 Jenkins Pipeline failed. Check console output.'
+        }
+
+        always {
+            echo 'Jenkins Pipeline execution finished.'
+        }
+    }
+}

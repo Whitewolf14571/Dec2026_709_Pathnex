@@ -1,0 +1,19 @@
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: pathnex-service
+  labels:
+    app: pathnex-app
+
+spec:
+  type: LoadBalancer
+
+  selector:
+    app: pathnex-app
+
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80
+      targetPort: 80
