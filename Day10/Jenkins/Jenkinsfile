@@ -1,0 +1,54 @@
+pipeline {
+    agent any
+
+    environment {
+        IMAGE_NAME = 'pathnex-web-app'
+        IMAGE_TAG = 'day10'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                echo 'Source code checkout stage'
+            }
+        }
+
+        stage('Validate Dockerfile') {
+            steps {
+                script {
+                    if (!fileExists('Day10/Docker/Dockerfile')) {
+                        error 'Dockerfile not found'
+                    }
+                }
+                echo 'Dockerfile exists'
+            }
+        }
+
+        stage('Build Image') {
+            when {
+                expression { return false }
+            }
+            steps {
+                echo 'Docker image build is disabled'
+            }
+        }
+
+        stage('Push Image') {
+            when {
+                expression { return false }
+            }
+            steps {
+                echo 'Docker image push is disabled'
+            }
+        }
+
+        stage('Deploy') {
+            when {
+                expression { return false }
+            }
+            steps {
+                echo 'Deployment is disabled'
+            }
+        }
+    }
+}

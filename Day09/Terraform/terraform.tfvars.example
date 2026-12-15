@@ -1,0 +1,12 @@
+aws_region     = "ap-south-1"
+ami_id         = "ami-REPLACE_WITH_VALID_AMI_ID"
+instance_type  = "t3.micro"
+
+subnet_ids = [
+  "subnet-REPLACE_WITH_SUBNET_ID_1",
+  "subnet-REPLACE_WITH_SUBNET_ID_2"
+]
+
+security_group_ids = [
+  "sg-REPLACE_WITH_SECURITY_GROUP_ID"
+]

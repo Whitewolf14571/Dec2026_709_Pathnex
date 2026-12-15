@@ -1,0 +1,56 @@
+
+---
+- name: Setup Docker Containers for Multiple Applications
+  hosts: local
+  become: false
+  gather_facts: false
+
+  vars:
+    web_image: nginx:stable
+    database_image: mysql:8.4
+    mysql_root_password: "{{ lookup('env', 'MYSQL_ROOT_PASSWORD') }}"
+
+  tasks:
+    - name: Validate MySQL root password
+      ansible.builtin.assert:
+        that:
+          - mysql_root_password | length >= 16
+        fail_msg: "Set MYSQL_ROOT_PASSWORD to a value of at least 16 characters."
+
+    - name: Pull Nginx image
+      community.docker.docker_image:
+        name: "{{ web_image }}"
+        source: pull
+
+    - name: Pull MySQL image
+      community.docker.docker_image:
+        name: "{{ database_image }}"
+        source: pull
+
+    - name: Create persistent MySQL volume
+      community.docker.docker_volume:
+        name: pathnex-mysql-data
+        state: present
+
+    - name: Run Nginx web container
+      community.docker.docker_container:
+        name: pathnex-web-app
+        image: "{{ web_image }}"
+        state: started
+        restart_policy: unless-stopped
+        published_ports:
+          - "8080:80"
+
+    - name: Run MySQL database container
+      community.docker.docker_container:
+        name: pathnex-database-app
+        image: "{{ database_image }}"
+        state: started
+        restart_policy: unless-stopped
+        published_ports:
+          - "127.0.0.1:3306:3306"
+        volumes:
+          - pathnex-mysql-data:/var/lib/mysql
+        env:
+          MYSQL_ROOT_PASSWORD: "{{ mysql_root_password }}"
+      no_log: true
