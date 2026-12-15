@@ -1,0 +1,27 @@
+
+---
+- name: Install Helm on Ubuntu
+  hosts: local
+  become: yes
+  gather_facts: yes
+
+  tasks:
+    - name: Download Helm installation script
+      get_url:
+        url: https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3
+        dest: /tmp/get-helm-3
+        mode: '0755'
+
+    - name: Install Helm
+      command: /tmp/get-helm-3
+      args:
+        creates: /usr/local/bin/helm
+
+    - name: Verify Helm installation
+      command: helm version --short
+      register: helm_version
+      changed_when: false
+
+    - name: Display Helm version
+      debug:
+        msg: "Installed Helm version: {{ helm_version.stdout }}"
