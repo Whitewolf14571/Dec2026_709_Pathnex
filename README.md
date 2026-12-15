@@ -125,8 +125,5 @@ By completing this 30-day challenge, students should strengthen their practical 
 
 **Happy Learning!**
 
-<<<<<<< HEAD
+
 **Pathnex – Practical DevOps Engineering Challenge**
-=======
-**Pathnex – Practical DevOps Engineering Challenge**
->>>>>>> origin/main
