@@ -1,0 +1,27 @@
+
+stages:
+  - validate
+
+variables:
+  TF_ROOT: "Day11/Terraform"
+  HELM_CHART: "Day11/Kubernetes/helm/pathnex-app"
+
+terraform_validate:
+  stage: validate
+  image:
+    name: hashicorp/terraform:1.17.0
+    entrypoint: [""]
+  script:
+    - cd $TF_ROOT
+    - terraform fmt -check -recursive
+    - terraform init -backend=false
+    - terraform validate
+
+helm_validate:
+  stage: validate
+  image:
+    name: alpine/helm:3.22.2
+    entrypoint: [""]
+  script:
+    - helm lint $HELM_CHART
+    - helm template pathnex-release $HELM_CHART

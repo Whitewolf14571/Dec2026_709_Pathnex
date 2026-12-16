@@ -1,0 +1,2 @@
+include:
+  - local: 'Day11/GitLab/.gitlab-ci.yml'

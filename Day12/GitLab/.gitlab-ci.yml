@@ -1,0 +1,46 @@
+
+stages:
+  - validate
+  - build
+  - deploy
+
+variables:
+  DOCKER_IMAGE: "pathnex-app"
+  DOCKER_TAG: "day12"
+
+# Parallel validation jobs
+terraform_validate:
+  stage: validate
+  image: hashicorp/terraform:latest
+  script:
+    - cd Day12/Terraform
+    - terraform fmt -check
+    - terraform init -backend=false
+    - terraform validate
+
+ansible_validate:
+  stage: validate
+  image: cytopia/ansible:latest
+  script:
+    - ansible-playbook -i Day12/Ansible/inventory/hosts Day12/Ansible/playbooks/setup-asg.yml --syntax-check
+
+# Docker build
+docker_build:
+  stage: build
+  image: docker:cli
+  services:
+    - name: docker:dind
+      command: ["--tls=false"]
+  variables:
+    DOCKER_HOST: "tcp://docker:2375"
+    DOCKER_TLS_CERTDIR: ""
+  script:
+    - docker build -f Day12/Docker/Dockerfile -t ${DOCKER_IMAGE}:${DOCKER_TAG} .
+
+# Deployment intentionally disabled
+deploy:
+  stage: deploy
+  script:
+    - echo "Deployment is disabled for this practice pipeline."
+  rules:
+    - when: manual

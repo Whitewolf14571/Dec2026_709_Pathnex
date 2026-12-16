@@ -1,0 +1,56 @@
+
+---
+- name: Setup AWS Auto Scaling Group
+  hosts: local
+  connection: local
+  gather_facts: false
+
+  vars:
+    aws_region: us-east-1
+
+    launch_template_name: pathnex-launch-template
+    asg_name: pathnex-asg
+
+    # Replace these placeholders with valid AWS resource IDs
+    # before enabling deployment.
+    ami_id: ami-REPLACE_WITH_VALID_AMI
+    instance_type: t2.micro
+
+    security_group_ids:
+      - sg-REPLACE_WITH_SECURITY_GROUP_ID
+
+    subnet_ids:
+      - subnet-REPLACE_WITH_SUBNET_ID_1
+      - subnet-REPLACE_WITH_SUBNET_ID_2
+
+    min_size: 1
+    max_size: 3
+    desired_capacity: 2
+
+    # Keep false: this prevents AWS resource creation.
+    deploy_aws_resources: false
+
+  tasks:
+    - name: Create EC2 Launch Template
+      community.aws.ec2_launch_template:
+        template_name: "{{ launch_template_name }}"
+        image_id: "{{ ami_id }}"
+        instance_type: "{{ instance_type }}"
+        security_group_ids: "{{ security_group_ids }}"
+        region: "{{ aws_region }}"
+        state: present
+      when: deploy_aws_resources | bool
+
+    - name: Create Auto Scaling Group
+      amazon.aws.autoscaling_group:
+        name: "{{ asg_name }}"
+        region: "{{ aws_region }}"
+        launch_template:
+          launch_template_name: "{{ launch_template_name }}"
+          version: "$Latest"
+        min_size: "{{ min_size }}"
+        max_size: "{{ max_size }}"
+        desired_capacity: "{{ desired_capacity }}"
+        vpc_zone_identifier: "{{ subnet_ids }}"
+        state: present
+      when: deploy_aws_resources | bool
