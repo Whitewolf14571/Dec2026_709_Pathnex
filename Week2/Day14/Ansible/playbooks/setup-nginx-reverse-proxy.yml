@@ -1,0 +1,60 @@
+
+---
+- name: Configure Nginx as a Reverse Proxy
+  hosts: webservers
+  become: true
+  gather_facts: true
+
+  vars:
+    backend_host: "127.0.0.1"
+    backend_port: 3000
+    proxy_port: 8081
+
+  tasks:
+    - name: Install Nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+
+    - name: Create Nginx reverse proxy configuration
+      ansible.builtin.copy:
+        dest: /etc/nginx/sites-available/pathnex-reverse-proxy
+        mode: "0644"
+        content: |
+          server {
+              listen {{ proxy_port }};
+              server_name localhost;
+
+              location / {
+                  proxy_pass http://{{ backend_host }}:{{ backend_port }};
+                  proxy_set_header Host $host;
+                  proxy_set_header X-Real-IP $remote_addr;
+                  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                  proxy_set_header X-Forwarded-Proto $scheme;
+              }
+          }
+      notify: Restart Nginx
+
+    - name: Enable reverse proxy configuration
+      ansible.builtin.file:
+        src: /etc/nginx/sites-available/pathnex-reverse-proxy
+        dest: /etc/nginx/sites-enabled/pathnex-reverse-proxy
+        state: link
+      notify: Restart Nginx
+
+    - name: Validate Nginx configuration
+      ansible.builtin.command: nginx -t
+      changed_when: false
+
+    - name: Ensure Nginx is running
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Restart Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: restarted
