@@ -1,0 +1,49 @@
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                echo 'Source code is checked out from the repository.'
+                checkout scm
+            }
+        }
+
+        stage('Validate Terraform') {
+            steps {
+                dir('Week3/Day15/Terraform') {
+                    sh 'terraform fmt -check -recursive'
+                    sh 'terraform init -backend=false'
+                    sh 'terraform validate'
+                }
+            }
+        }
+
+        stage('Validate Ansible') {
+            steps {
+                sh 'ansible-playbook --syntax-check -i Week3/Day15/Ansible/inventory/hosts Week3/Day15/Ansible/playbooks/deploy-web-app.yml'
+            }
+        }
+
+        stage('Build Status') {
+            steps {
+                echo 'Terraform and Ansible validation completed.'
+                echo 'No infrastructure deployment performed.'
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Day15 CI pipeline completed successfully.'
+        }
+
+        failure {
+            echo 'Day15 CI pipeline failed. Check the console output.'
+        }
+    }
+}

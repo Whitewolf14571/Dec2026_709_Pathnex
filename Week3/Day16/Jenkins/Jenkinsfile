@@ -1,0 +1,69 @@
+pipeline {
+    agent any
+
+    parameters {
+        string(
+            name: 'KUBE_CONTEXT',
+            defaultValue: 'kind-sre-lab',
+            description: 'Target Kubernetes context'
+        )
+
+        choice(
+            name: 'DEPLOY_MODE',
+            choices: ['DRY_RUN', 'APPLY'],
+            description: 'Deployment mode'
+        )
+    }
+
+    environment {
+        DEPLOY_SCRIPT = 'Week3/Day16/Shell-Scripting/deploy-multi-region.sh'
+    }
+
+    stages {
+        stage('Check Tools') {
+            steps {
+                sh '''
+                    bash --version
+                    kubectl version --client
+                    test -f "$DEPLOY_SCRIPT"
+                '''
+            }
+        }
+
+        stage('Validate Kubernetes Context') {
+            steps {
+                sh '''
+                    kubectl config get-contexts "$KUBE_CONTEXT"
+                '''
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                script {
+                    if (params.DEPLOY_MODE == 'APPLY') {
+                        input message: "Confirm deployment to ${params.KUBE_CONTEXT}?"
+                    }
+                }
+
+                sh '''
+                    if [ "$DEPLOY_MODE" = "APPLY" ]; then
+                        bash "$DEPLOY_SCRIPT" --context "$KUBE_CONTEXT" --apply
+                    else
+                        bash "$DEPLOY_SCRIPT" --context "$KUBE_CONTEXT" --dry-run
+                    fi
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Day16 multi-region pipeline completed successfully.'
+        }
+
+        failure {
+            echo 'Day16 pipeline failed. Check the Jenkins console output.'
+        }
+    }
+}

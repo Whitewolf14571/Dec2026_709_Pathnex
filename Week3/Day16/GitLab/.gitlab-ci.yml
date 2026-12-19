@@ -1,0 +1,36 @@
+stages:
+  - validate
+  - deploy
+
+variables:
+  KUBE_CONTEXT: "kind-sre-lab"
+  DEPLOY_SCRIPT: "Week3/Day16/Shell-Scripting/deploy-multi-region.sh"
+
+validate:
+  stage: validate
+  script:
+    - bash --version
+    - kubectl version --client
+    - test -f "$DEPLOY_SCRIPT"
+    - bash -n "$DEPLOY_SCRIPT"
+    - kubectl config get-contexts "$KUBE_CONTEXT"
+
+dry_run_deployment:
+  stage: deploy
+  script:
+    - bash "$DEPLOY_SCRIPT" --context "$KUBE_CONTEXT" --dry-run
+  needs:
+    - validate
+
+apply_deployment:
+  stage: deploy
+  script:
+    - bash "$DEPLOY_SCRIPT" --context "$KUBE_CONTEXT" --apply
+  needs:
+    - validate
+  when: manual
+  allow_failure: false
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+    - when: never

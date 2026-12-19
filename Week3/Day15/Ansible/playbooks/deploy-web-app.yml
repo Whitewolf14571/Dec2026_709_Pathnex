@@ -1,0 +1,50 @@
+
+---
+- name: Deploy web application to multiple hosts
+  hosts: webservers
+  become: true
+  gather_facts: true
+
+  vars:
+    apache_port: 8090
+
+  tasks:
+    - name: Install Apache web server
+      ansible.builtin.apt:
+        name: apache2
+        state: present
+        update_cache: true
+
+    - name: Configure Apache listening port
+      ansible.builtin.lineinfile:
+        path: /etc/apache2/ports.conf
+        regexp: '^Listen '
+        line: "Listen {{ apache_port }}"
+      notify: Restart Apache
+
+    - name: Configure Apache virtual host port
+      ansible.builtin.replace:
+        path: /etc/apache2/sites-available/000-default.conf
+        regexp: '<VirtualHost \*:.*>'
+        replace: "<VirtualHost *:{{ apache_port }}>"
+      notify: Restart Apache
+
+    - name: Copy web application files
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../web-app/"
+        dest: /var/www/html/
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Ensure Apache is running and enabled
+      ansible.builtin.service:
+        name: apache2
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Restart Apache
+      ansible.builtin.service:
+        name: apache2
+        state: restarted
