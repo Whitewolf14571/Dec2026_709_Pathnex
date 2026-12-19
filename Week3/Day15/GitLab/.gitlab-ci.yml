@@ -1,0 +1,21 @@
+variables:
+  DAY15_TF_ROOT: "Week3/Day15/Terraform"
+
+day15_terraform_validate:
+  stage: validate
+  image:
+    name: hashicorp/terraform:1.17.0
+    entrypoint: [""]
+  script:
+    - cd "$DAY15_TF_ROOT"
+    - terraform fmt -check -recursive
+    - terraform init -backend=false
+    - terraform validate
+
+day15_ansible_validate:
+  stage: validate
+  image: python:3.12-slim
+  before_script:
+    - pip install ansible
+  script:
+    - ansible-playbook --syntax-check -i Week3/Day15/Ansible/inventory/hosts Week3/Day15/Ansible/playbooks/deploy-web-app.yml
