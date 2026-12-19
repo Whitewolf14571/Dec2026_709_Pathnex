@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: pathnex-nginx-service
+  namespace: pathnex-multiregion
+
+spec:
+  type: ClusterIP
+
+  selector:
+    app: pathnex-nginx
+
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80
+      targetPort: 80
