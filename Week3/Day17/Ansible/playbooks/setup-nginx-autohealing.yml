@@ -1,0 +1,39 @@
+---
+- name: Configure Nginx Auto-Healing
+  hosts: localhost
+  connection: local
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Install Nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+
+    - name: Ensure Nginx is enabled at boot
+      ansible.builtin.service:
+        name: nginx
+        enabled: true
+
+    - name: Check Nginx service status
+      ansible.builtin.command: systemctl is-active nginx
+      register: nginx_status
+      changed_when: false
+      failed_when: false
+
+    - name: Recover Nginx if service is inactive
+      ansible.builtin.service:
+        name: nginx
+        state: restarted
+      when: nginx_status.rc != 0
+
+    - name: Verify Nginx HTTP health
+      ansible.builtin.uri:
+        url: http://127.0.0.1
+        status_code: 200
+      register: nginx_health
+      retries: 5
+      delay: 3
+      until: nginx_health.status == 200
