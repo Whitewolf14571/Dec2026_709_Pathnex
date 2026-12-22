@@ -1,0 +1,19 @@
+aws_region       = "ap-south-1"
+project_name     = "pathnex-day18-ha"
+
+# Replace with your existing VPC ID
+vpc_id = "vpc-xxxxxxxxxxxxxxxxx"
+
+# Use at least two subnets in different Availability Zones
+subnet_ids = [
+  "subnet-xxxxxxxxxxxxxxxxx",
+  "subnet-yyyyyyyyyyyyyyyyy"
+]
+
+# Replace with a valid Amazon Linux AMI ID for your region
+ami_id = "ami-xxxxxxxxxxxxxxxxx"
+
+instance_type     = "t3.micro"
+min_size          = 2
+desired_capacity  = 2
+max_size          = 4

@@ -1,0 +1,77 @@
+
+pipeline {
+    agent any
+
+    environment {
+        APP_NAME = 'pathnex-ha'
+        GREEN_DEPLOYMENT = 'pathnex-ha-green'
+        NAMESPACE = 'default'
+        IMAGE = 'nginx:stable'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Deploy Green') {
+            steps {
+                withCredentials([
+                    file(credentialsId: 'kubeconfig',
+                         variable: 'KUBECONFIG')
+                ]) {
+                    sh '''
+                        kubectl create deployment ${GREEN_DEPLOYMENT} \
+                          --image=${IMAGE} \
+                          --replicas=3 \
+                          --dry-run=client -o yaml \
+                          | kubectl apply -n ${NAMESPACE} -f -
+                    '''
+                }
+            }
+        }
+
+        stage('Verify Green') {
+            steps {
+                withCredentials([
+                    file(credentialsId: 'kubeconfig',
+                         variable: 'KUBECONFIG')
+                ]) {
+                    sh '''
+                        kubectl rollout status \
+                          deployment/${GREEN_DEPLOYMENT} \
+                          -n ${NAMESPACE} \
+                          --timeout=180s
+                    '''
+                }
+            }
+        }
+
+        stage('Switch Traffic to Green') {
+            steps {
+                withCredentials([
+                    file(credentialsId: 'kubeconfig',
+                         variable: 'KUBECONFIG')
+                ]) {
+                    sh '''
+                        kubectl patch service pathnex-ha-service \
+                          -n ${NAMESPACE} \
+                          --type=merge \
+                          -p '{"spec":{"selector":{"app":"pathnex-ha-green"}}}'
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Blue-Green deployment completed successfully.'
+        }
+        failure {
+            echo 'Deployment failed. Check the pipeline logs.'
+        }
+    }
+}

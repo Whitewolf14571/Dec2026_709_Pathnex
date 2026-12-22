@@ -1,0 +1,22 @@
+global
+    log /dev/log local0
+    maxconn 4096
+
+defaults
+    log global
+    mode http
+    option httplog
+    option forwardfor
+    timeout connect 5s
+    timeout client 30s
+    timeout server 30s
+
+frontend pathnex_frontend
+    bind *:8095
+    default_backend pathnex_web_servers
+
+backend pathnex_web_servers
+    balance roundrobin
+    option httpchk GET /
+    server web1 127.0.0.1:8096 check
+    server web2 127.0.0.1:8097 check
