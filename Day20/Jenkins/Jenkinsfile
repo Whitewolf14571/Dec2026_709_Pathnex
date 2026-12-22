@@ -1,0 +1,38 @@
+pipeline {
+    agent any
+
+    stages {
+        stage('Build') {
+            steps {
+                echo 'Building Docker image...'
+                script {
+                    def appImage = docker.build('pathnex-web-app')
+                    echo "Successfully built: ${appImage.id}"
+                }
+            }
+        }
+
+        stage('Security Check') {
+            steps {
+                echo 'Running security validation...'
+                sh 'docker image inspect pathnex-web-app'
+            }
+        }
+
+        stage('Push') {
+            when {
+                branch 'main'
+            }
+            steps {
+                script {
+                    docker.withRegistry(
+                        'https://index.docker.io/v1/',
+                        'docker-credentials'
+                    ) {
+                        docker.image('pathnex-web-app').push('latest')
+                    }
+                }
+            }
+        }
+    }
+}

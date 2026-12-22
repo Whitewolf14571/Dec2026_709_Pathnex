@@ -1,0 +1,14 @@
+stages:
+  - validate
+
+validate-docker:
+  stage: validate
+  image: alpine:3.21
+  script:
+    - echo "Starting Day20 Docker validation"
+    - test -s Day20/Docker/Dockerfile
+    - test -s Day20/Docker/nginx.conf
+    - test -s Day20/Docker/index.html
+    - grep -q "USER appuser" Day20/Docker/Dockerfile
+    - grep -q "listen 8080" Day20/Docker/nginx.conf
+    - echo "All Day20 Docker configuration checks passed"
