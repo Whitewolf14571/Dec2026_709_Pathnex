@@ -1,0 +1,29 @@
+services:
+  web1:
+    image: nginx:stable
+    container_name: pathnex-day18-web1
+    ports:
+      - "127.0.0.1:8096:80"
+    volumes:
+      - ./web1.html:/usr/share/nginx/html/index.html:ro
+    restart: unless-stopped
+
+  web2:
+    image: nginx:stable
+    container_name: pathnex-day18-web2
+    ports:
+      - "127.0.0.1:8097:80"
+    volumes:
+      - ./web2.html:/usr/share/nginx/html/index.html:ro
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: pathnex-day18-redis
+    command: redis-server --appendonly yes
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+
+volumes:
+  redis-data:
