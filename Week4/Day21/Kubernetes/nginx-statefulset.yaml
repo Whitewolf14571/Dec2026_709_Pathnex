@@ -1,0 +1,29 @@
+
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: pathnex-day21-nginx
+  namespace: default
+spec:
+  serviceName: pathnex-day21-service
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pathnex-day21
+  template:
+    metadata:
+      labels:
+        app: pathnex-day21
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.29
+          ports:
+            - containerPort: 80
+          volumeMounts:
+            - name: nginx-storage
+              mountPath: /usr/share/nginx/html
+      volumes:
+        - name: nginx-storage
+          persistentVolumeClaim:
+            claimName: pathnex-day21-pvc

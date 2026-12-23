@@ -1,0 +1,51 @@
+---
+- name: Day 21 - Backup and Restore Files
+  hosts: localhost
+  connection: local
+  become: true
+  gather_facts: false
+
+  vars:
+    backup_dir: /tmp/pathnex-day21-backups
+    backup_file: /tmp/pathnex-day21-backups/etc-backup.tar.gz
+    restore_dir: /tmp/pathnex-day21-restore
+
+  tasks:
+    - name: Create backup directory
+      ansible.builtin.file:
+        path: "{{ backup_dir }}"
+        state: directory
+        mode: '0755'
+
+    - name: Create compressed backup of etc
+      ansible.builtin.archive:
+        path: /etc
+        dest: "{{ backup_file }}"
+        format: gz
+
+    - name: Check backup file
+      ansible.builtin.stat:
+        path: "{{ backup_file }}"
+      register: backup_status
+
+    - name: Display backup information
+      ansible.builtin.debug:
+        msg: "Backup created. Size: {{ backup_status.stat.size }} bytes"
+      when: backup_status.stat.exists
+
+    - name: Verify archive integrity
+      ansible.builtin.command:
+        cmd: "tar -tzf {{ backup_file }}"
+      changed_when: false
+
+    - name: Create test restore directory
+      ansible.builtin.file:
+        path: "{{ restore_dir }}"
+        state: directory
+        mode: '0755'
+
+    - name: Restore backup into test directory
+      ansible.builtin.unarchive:
+        src: "{{ backup_file }}"
+        dest: "{{ restore_dir }}"
+        remote_src: true
