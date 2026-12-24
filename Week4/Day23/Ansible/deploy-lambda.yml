@@ -1,0 +1,104 @@
+
+---
+- name: Deploy AWS Lambda Function
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    lambda_function_name: pathnex-lambda
+    lambda_runtime: python3.12
+    lambda_handler: lambda_function.lambda_handler
+    lambda_zip: "{{ playbook_dir }}/../lambda/lambda.zip"
+
+    # Deployment remains disabled for local validation.
+    deploy_lambda: false
+
+    lambda_role_arn: "{{ lookup('env', 'LAMBDA_EXECUTION_ROLE_ARN') }}"
+
+  tasks:
+    - name: Display deployment configuration
+      ansible.builtin.debug:
+        msg:
+          - "Lambda function: {{ lambda_function_name }}"
+          - "Runtime: {{ lambda_runtime }}"
+          - "Deployment enabled: {{ deploy_lambda }}"
+
+    - name: Verify Lambda ZIP package exists
+      ansible.builtin.stat:
+        path: "{{ lambda_zip }}"
+      register: lambda_package
+
+    - name: Validate Lambda package
+      ansible.builtin.assert:
+        that:
+          - lambda_package.stat.exists
+          - lambda_package.stat.size > 0
+        fail_msg: "Lambda ZIP package is missing or empty."
+
+    - name: Verify AWS CLI installation
+      ansible.builtin.command:
+        cmd: aws --version
+      changed_when: false
+      when: deploy_lambda | bool
+
+    - name: Validate Lambda execution role
+      ansible.builtin.assert:
+        that:
+          - lambda_role_arn | length > 0
+        fail_msg: "Set LAMBDA_EXECUTION_ROLE_ARN before deployment."
+      when: deploy_lambda | bool
+
+    - name: Explain deployment is disabled
+      ansible.builtin.debug:
+        msg: "Local validation only. AWS Lambda deployment was skipped."
+      when: not (deploy_lambda | bool)
+
+    - name: Find existing Lambda function
+      ansible.builtin.command:
+        argv:
+          - aws
+          - lambda
+          - get-function
+          - --function-name
+          - "{{ lambda_function_name }}"
+      register: lambda_lookup
+      changed_when: false
+      failed_when: >
+        lambda_lookup.rc != 0 and
+        'ResourceNotFoundException' not in lambda_lookup.stderr
+      when: deploy_lambda | bool
+
+    - name: Create Lambda function
+      ansible.builtin.command:
+        argv:
+          - aws
+          - lambda
+          - create-function
+          - --function-name
+          - "{{ lambda_function_name }}"
+          - --runtime
+          - "{{ lambda_runtime }}"
+          - --role
+          - "{{ lambda_role_arn }}"
+          - --handler
+          - "{{ lambda_handler }}"
+          - --zip-file
+          - "fileb://{{ lambda_zip }}"
+      when:
+        - deploy_lambda | bool
+        - lambda_lookup.rc != 0
+
+    - name: Update existing Lambda function code
+      ansible.builtin.command:
+        argv:
+          - aws
+          - lambda
+          - update-function-code
+          - --function-name
+          - "{{ lambda_function_name }}"
+          - --zip-file
+          - "fileb://{{ lambda_zip }}"
+      when:
+        - deploy_lambda | bool
+        - lambda_lookup.rc == 0
