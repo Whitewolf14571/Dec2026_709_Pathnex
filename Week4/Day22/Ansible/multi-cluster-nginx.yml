@@ -1,0 +1,74 @@
+
+---
+- name: Deploy Nginx across multiple Kubernetes clusters
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    clusters:
+      - name: kind-sre-lab
+        namespace: day22-nginx
+      - name: kind-cluster-2
+        namespace: day22-nginx
+
+  tasks:
+    - name: Verify kubectl is installed
+      ansible.builtin.command:
+        cmd: kubectl version --client
+      changed_when: false
+
+    - name: Get available Kubernetes contexts
+      ansible.builtin.command:
+        cmd: kubectl config get-contexts -o name
+      register: available_contexts
+      changed_when: false
+
+    - name: Display available contexts
+      ansible.builtin.debug:
+        var: available_contexts.stdout_lines
+
+    - name: Verify each cluster context exists
+      ansible.builtin.assert:
+        that:
+          - item.name in available_contexts.stdout_lines
+        fail_msg: "Kubernetes context {{ item.name }} is missing."
+      loop: "{{ clusters }}"
+
+    - name: Create namespace on each cluster
+      kubernetes.core.k8s:
+        context: "{{ item.name }}"
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Namespace
+          metadata:
+            name: "{{ item.namespace }}"
+      loop: "{{ clusters }}"
+
+    - name: Deploy Nginx on each cluster
+      kubernetes.core.k8s:
+        context: "{{ item.name }}"
+        state: present
+        definition:
+          apiVersion: apps/v1
+          kind: Deployment
+          metadata:
+            name: pathnex-nginx
+            namespace: "{{ item.namespace }}"
+          spec:
+            replicas: 2
+            selector:
+              matchLabels:
+                app: pathnex-nginx
+            template:
+              metadata:
+                labels:
+                  app: pathnex-nginx
+              spec:
+                containers:
+                  - name: nginx
+                    image: nginx:1.29
+                    ports:
+                      - containerPort: 80
+      loop: "{{ clusters }}"
