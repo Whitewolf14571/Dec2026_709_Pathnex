@@ -1,0 +1,7 @@
+
+apiVersion: v2
+name: pathnex-microservice
+description: Helm chart for Pathnex serverless microservice companion
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
