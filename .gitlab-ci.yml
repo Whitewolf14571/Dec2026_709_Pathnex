@@ -1,3 +1,4 @@
 include:
   - local: 'Day11/GitLab/.gitlab-ci.yml'
   - local: 'Week3/Day15/GitLab/.gitlab-ci.yml'
+  - local: 'Week4/Day23/GitLab/.gitlab-ci.yml'

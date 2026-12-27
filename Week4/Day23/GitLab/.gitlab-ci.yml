@@ -1,0 +1,31 @@
+stages:
+  - validate
+  - build
+
+variables:
+  LAMBDA_DIR: "Week4/Day23/lambda"
+  ZIP_FILE: "lambda.zip"
+
+validate_lambda:
+  stage: validate
+  image: python:3.12-slim
+  script:
+    - python --version
+    - python -m py_compile ${LAMBDA_DIR}/lambda_function.py
+    - echo "Lambda Python validation successful"
+
+build_lambda:
+  stage: build
+  image: python:3.12-slim
+  before_script:
+    - apt-get update
+    - apt-get install -y zip unzip
+  script:
+    - cd ${LAMBDA_DIR}
+    - zip ${ZIP_FILE} lambda_function.py
+    - unzip -t ${ZIP_FILE}
+  artifacts:
+    name: "pathnex-lambda-package"
+    paths:
+      - Week4/Day23/lambda/lambda.zip
+    expire_in: 7 days
